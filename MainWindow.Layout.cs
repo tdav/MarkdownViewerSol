@@ -22,8 +22,7 @@ public sealed partial class MainWindow
     FileBanner _banner = null!, _assocBanner = null!;
     HistoryPanel _historyPanel = null!;
     TextBlock _crumb = null!, _stMode = null!, _stFile = null!, _stStats = null!, _stPos = null!, _stSaved = null!, _stEnc = null!;
-    TextBlock _helpText = null!, _emptyText = null!, _welcomeKeys = null!, _welcomeOpen = null!, _welcomeOpenFile = null!, _welcomeHelp = null!, _welcomeBlurb = null!;
-    Control _helpIcon = null!;
+    TextBlock _emptyText = null!, _welcomeKeys = null!, _welcomeOpen = null!, _welcomeOpenFile = null!, _welcomeBlurb = null!;
     Border _segEdit = null!, _segRead = null!, _empty = null!, _welcome = null!;
 
     Control BuildLayout()
@@ -90,8 +89,6 @@ public sealed partial class MainWindow
                 _railRead, _railRight,
                 RailButton(Ui.Contrast, "rail.theme", () => SetTheme(Skin.Next(Skin.Kind))),
                 _railSettings,
-                RailButton(Ui.Question, "cmd.manual", () => OpenManual()),
-                RailButton(Ui.Heart, "cmd.help", () => OpenHelp()),
             },
         };
         rail.Children.Add(railBottom);
@@ -170,21 +167,8 @@ public sealed partial class MainWindow
         _stSaved = StatusText();
         _stEnc = StatusText();
         _stEnc.Text = "UTF-8";
-        _helpIcon = Ui.Icon(Ui.Heart, Skin.HelpFg, 12);
-        _helpText = new TextBlock { Text = Loc.T("cmd.help"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-        var help = new Border
-        {
-            Background = Skin.HelpBack, BorderBrush = Skin.HelpBorder, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(8, 0), Margin = new Thickness(14, 3, 0, 3), Cursor = Ui.Hand,
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { _helpIcon, _helpText } },
-            [DockPanel.DockProperty] = Dock.Right,
-        };
-        ToolTip.SetTip(help, Program.HelpUrl);
-        help.PointerReleased += (_, _) => OpenHelp();
-        help.PointerEntered += (_, _) => _helpText.TextDecorations = TextDecorations.Underline;
-        help.PointerExited += (_, _) => _helpText.TextDecorations = Skin.IsTerminal ? TextDecorations.Underline : null;
         var status = new DockPanel { Margin = new Thickness(12, 0) };
-        foreach (var right in new Control[] { help, _stEnc, _stSaved, _stPos })
+        foreach (var right in new Control[] { _stEnc, _stSaved, _stPos })
         {
             DockPanel.SetDock(right, Dock.Right);
             status.Children.Add(right);
@@ -324,8 +308,6 @@ public sealed partial class MainWindow
         openFile.PointerReleased += (_, _) => _ = PickFile();
         var openButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { open, openFile } };
         _welcomeKeys = new TextBlock { Text = WelcomeKeysHint(), Foreground = Skin.Mute, FontSize = 12 };
-        var help = _welcomeHelp = new TextBlock { Text = Loc.T("welcome.help"), Foreground = Skin.Accent, FontSize = 13, Cursor = Ui.Hand };
-        help.PointerReleased += (_, _) => OpenHelp();
         _welcomeBlurb = new TextBlock
         {
             Text = Loc.T("welcome.blurb"),
@@ -343,7 +325,6 @@ public sealed partial class MainWindow
                     _welcomeBlurb,
                     openButtons,
                     _welcomeKeys,
-                    help,
                 },
             },
         };
@@ -355,10 +336,8 @@ public sealed partial class MainWindow
         foreach (var (control, titleId) in _tipped) ToolTip.SetTip(control, Loc.T(titleId));
         ((TextBlock)_segEdit.Child!).Text = Loc.T("seg.edit");
         ((TextBlock)_segRead.Child!).Text = Loc.T("seg.read");
-        _helpText.Text = Loc.T("cmd.help");
         _welcomeOpen.Text = Loc.T("welcome.open");
         _welcomeOpenFile.Text = Loc.T("welcome.openfile");
-        _welcomeHelp.Text = Loc.T("welcome.help");
         _welcomeBlurb.Text = Loc.T("welcome.blurb");
         _right.Relocalize();
         _find.Relocalize();
@@ -395,10 +374,6 @@ public sealed partial class MainWindow
         _status.BorderThickness = new Thickness(0, term ? 0 : 1, 0, 0);
         _stMode.IsVisible = _stFile.IsVisible = _stPos.IsVisible = term;
         _stSaved.IsVisible = !term;
-        Ui.SetIconBrush(_helpIcon, Skin.HelpFg);
-        _helpText.Foreground = Skin.HelpFg;
-        _helpText.FontWeight = term ? FontWeight.Bold : FontWeight.Normal;
-        _helpText.TextDecorations = term ? TextDecorations.Underline : null;
         RebuildTabs();
         _side.Rebuild();
         UpdateNoteInfo(full: true);

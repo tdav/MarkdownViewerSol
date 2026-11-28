@@ -26,8 +26,7 @@ static class Skin
         Bg = new(), Panel = new(), Panel2 = new(), Line = new(), Fg = new(), Mute = new(),
         Accent = new(), AccentBack = new(), AccentFg = new(), Sel = new(), CodeBack = new(),
         Heading = new(), Markup = new(), QuoteText = new(), Highlight = new(), Selection = new(), Hover = new(), PickBack = new(),
-        StatusBack = new(), StatusFg = new(), Found = new(), FoundNow = new(), DiffAdd = new(), DiffDel = new(), DiffAddFg = new(), DiffDelFg = new(),
-        HelpBack = new(), HelpBorder = new(), HelpFg = new();
+        StatusBack = new(), StatusFg = new(), Found = new(), FoundNow = new(), DiffAdd = new(), DiffDel = new(), DiffAddFg = new(), DiffDelFg = new();
 
     /// <summary>Системные шрифты: Windows — Segoe UI / Consolas / Segoe UI Symbol, macOS — Helvetica Neue / Menlo / Apple Symbols.</summary>
     public static readonly string BaseFontName = OperatingSystem.IsMacOS() ? "Helvetica Neue" : "Segoe UI";
@@ -77,9 +76,6 @@ static class Skin
             StatusBack.Color = Panel2.Color;
             PickBack.Color = Sel.Color;
             StatusFg.Color = Mute.Color;
-            HelpFg.Color = Accent.Color;
-            HelpBack.Color = Color.FromArgb(0x22, 0x6a, 0x55, 0xe6);
-            HelpBorder.Color = Accent.Color;
             DiffAddFg.Color = C(0x1d7a38);
             DiffDelFg.Color = C(0xb3261e);
         }
@@ -90,10 +86,6 @@ static class Skin
             StatusBack.Color = Panel2.Color;
             PickBack.Color = Sel.Color;
             StatusFg.Color = Mute.Color;
-            // «Помощь проекту»: яркая — акцент, заметный фон и обводка
-            HelpFg.Color = Accent.Color;
-            HelpBack.Color = Color.FromArgb(0x3A, 0xa7, 0x9b, 0xff);
-            HelpBorder.Color = Accent.Color;
         }
         else
         {
@@ -102,10 +94,6 @@ static class Skin
             StatusBack.Color = Accent.Color;
             PickBack.Color = AccentBack.Color;
             StatusFg.Color = Bg.Color;
-            // на янтарной полосе — приглушённая тёмная плашка того же цвета, что текст полосы
-            HelpFg.Color = Bg.Color;
-            HelpBack.Color = Color.FromArgb(0x30, 0, 0, 0);
-            HelpBorder.Color = Colors.Transparent;
         }
         Changed?.Invoke();
     }

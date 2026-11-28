@@ -141,10 +141,6 @@ static class Strings
         ["cmd.assoc.sub"] = "для .md и .markdown, текущий пользователь",
 
 
-        ["cmd.help"] = "Помощь проекту",
-        ["cmd.manual"] = "Справка по программе",
-        ["cmd.manual.sub"] = "откроется в браузере",
-        ["manual.fail"] = "Не удалось открыть справку: ",
         ["cmd.recover"] = "Восстановить несохранённые правки…",
         ["cmd.history"] = "История версий…",
         ["cmd.history.sub"] = "снимки и различия",
@@ -184,7 +180,6 @@ static class Strings
         ["welcome.cmds"] = "{0} — все команды",
         ["welcome.open"] = "Открыть папку с заметками…",
         ["welcome.openfile"] = "Открыть файл .md…",
-        ["welcome.help"] = "♥ Помощь проекту",
         ["welcome.blurb"] = "Лёгкий заметочник: обычная папка с файлами Markdown, [[ссылки]] между заметками, обратные ссылки и поиск.",
         // safety
         ["ext.renamed"] = "Файл переименован снаружи: {0} → {1}",
@@ -526,10 +521,6 @@ static class Strings
         ["cmd.assoc.sub"] = "for .md and .markdown, current user",
 
 
-        ["cmd.help"] = "Support the project",
-        ["cmd.manual"] = "User guide",
-        ["cmd.manual.sub"] = "opens in the browser",
-        ["manual.fail"] = "Could not open the guide: ",
         ["cmd.recover"] = "Recover unsaved changes…",
         ["cmd.history"] = "Version history…",
         ["cmd.history.sub"] = "snapshots and diffs",
@@ -569,7 +560,6 @@ static class Strings
         ["welcome.cmds"] = "{0} — all commands",
         ["welcome.open"] = "Open notes folder…",
         ["welcome.openfile"] = "Open .md file…",
-        ["welcome.help"] = "♥ Support the project",
         ["welcome.blurb"] = "A lightweight notebook: a plain folder of Markdown files, [[links]] between notes, backlinks and search.",
         // safety
         ["ext.renamed"] = "File renamed outside the app: {0} → {1}",

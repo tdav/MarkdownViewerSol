@@ -9,7 +9,6 @@ namespace Leaflet;
 
 static class Program
 {
-    public const string HelpUrl = "https://dalink.to/olegche";
     public static readonly Stopwatch Clock = Stopwatch.StartNew();
     public static string[] Args { get; private set; } = [];
 

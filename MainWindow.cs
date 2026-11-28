@@ -42,7 +42,6 @@ public sealed partial class MainWindow : Window
     readonly bool _bench;
     readonly string? _testOnly; // --only 3c: самопроверка только этой части
     readonly List<Tab> _tabs = [];
-    Note? _helpNote;         // справка, создаётся при первом открытии
     bool _readBeforeHelp;    // режим чтения до входа во вкладку справки
     readonly List<Tab> _recent = []; // недавно открытые: при возврате к заметке сохраняется история отмены
     readonly List<Note> _back = [], _forward = [];
@@ -329,7 +328,7 @@ public sealed partial class MainWindow : Window
             tab = _recent.Find(t => t.Note == note);
             if (tab == null)
             {
-                tab = new Tab(note, new TextDocument(note.Text)) { Help = note == _helpNote };
+                tab = new Tab(note, new TextDocument(note.Text));
                 var t = tab;
                 tab.Doc.Changed += (_, _) => OnDocChanged(t);
             }
@@ -923,22 +922,6 @@ public sealed partial class MainWindow : Window
 
     void OpenSettings() => _settingsPanel.Open(_vault?.Root);
 
-    /// <summary>Справка: Help.md из ресурсов exe открывается вкладкой только для чтения; в хранилище не попадает и на диск не пишется.</summary>
-    void OpenManual()
-    {
-        if (_helpNote == null)
-        {
-            using var s = typeof(MainWindow).Assembly.GetManifestResourceStream("Help.md");
-            if (s == null) { _notice = Loc.T("manual.fail"); UpdateStatus(); return; }
-            string text = new StreamReader(s, System.Text.Encoding.UTF8).ReadToEnd();
-            _helpNote = new Note { Path = Path.Combine(AppContext.BaseDirectory, "Help.md"), Rel = "Help.md", Title = "Help", Text = text };
-        }
-        if (_vault == null) ShowWelcome(false);
-        Open(_helpNote, newTab: true);
-    }
-
-    void OpenHelp() => _ = Launcher.LaunchUriAsync(new Uri(Program.HelpUrl));
-
     // ---------- сведения о заметке ----------
 
     void OnCaretMoved()
@@ -1069,8 +1052,6 @@ public sealed partial class MainWindow : Window
                 : FileAssoc.CanUnregister
                     ? new PaletteItem[] { new(Loc.T("cmd.unregister"), null, () => Association(register: false), Loc.T("cmd.assoc.sub")) }
                     : []),
-            new(Loc.T("cmd.manual"), null, OpenManual, Loc.T("cmd.manual.sub")),
-            new(Loc.T("cmd.help"), null, OpenHelp, "dalink.to/olegche"),
         ];
         if (_pendingDrafts.Count > 0)
             all.Insert(0, new(Loc.T("cmd.recover"), null, ShowRecovery, Loc.Plural(_pendingDrafts.Count, "pl.draft")));

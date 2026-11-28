@@ -21,8 +21,6 @@ static class Ui
     public const string Close = "M4 4l8 8M12 4l-8 8";
     public const string Minimize = "M3.5 8h9";
     public const string Maximize = "M3.5 3.5h9v9h-9z";
-    public const string Question = "M8 14.5a6.5 6.5 0 1 0 0-13a6.5 6.5 0 0 0 0 13z M6 6.2a2 2 0 1 1 2.9 1.8c-.6.3-.9.7-.9 1.4 M8 11.4v.1";
-    public const string Heart = "M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z";
     public const string Eye = "M1.5 8s2.3-4.5 6.5-4.5S14.5 8 14.5 8 12.2 12.5 8 12.5 1.5 8 1.5 8z M6.2 8a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0";
     public const string Command = "M2.5 4.5l3.5 3.5-3.5 3.5 M7.5 12h6";
     public const string Contrast = "M8 2.5a5.5 5.5 0 1 0 0 11z M8 2.5a5.5 5.5 0 1 1 0 11";
