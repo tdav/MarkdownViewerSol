@@ -46,11 +46,15 @@ static class FileAssoc
     public static bool IsDefault() => OperatingSystem.IsWindows() ? WinIsDefault() : MacIsDefault();
 
     /// <summary>Windows — страница «Приложения по умолчанию»; macOS — сразу назначает Leaflet программой для .md.</summary>
-    public static void OpenDefaultSettings()
+    /// <returns>false — на macOS назначить не удалось (исключений нет: вызывается прямо из кнопок).</returns>
+    public static bool OpenDefaultSettings()
     {
-        if (OperatingSystem.IsWindows()) WinOpenDefaultSettings();
-        else MacSetDefault();
+        if (OperatingSystem.IsWindows()) { WinOpenDefaultSettings(); return true; }
+        return MacSetter();
     }
+
+    /// <summary>Назначение Листа программой для Markdown на macOS; в тестах подменяется, чтобы не трогать настройки системы.</summary>
+    internal static Func<bool> MacSetter = () => OperatingSystem.IsMacOS() && MacFileAssoc.SetDefault();
 
     /// <summary>
     /// macOS, первый запуск: если Markdown ещё ничем не открывается — назначает Лист; true — показать предложение
@@ -69,7 +73,7 @@ static class FileAssoc
 
     static void MacSetDefault()
     {
-        if (OperatingSystem.IsMacOS() && !MacFileAssoc.SetDefault()) throw new IOException(Loc.T("assoc.mac.fail"));
+        if (OperatingSystem.IsMacOS() && !MacSetter()) throw new IOException(Loc.T("assoc.mac.fail"));
     }
 
     public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "mviewer.exe");

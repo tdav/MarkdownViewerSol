@@ -88,8 +88,10 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
     /// поэтому берётся физическая клавиша в раскладке QWERTY.</summary>
     public static Key KeyOf(KeyEventArgs e) => NormalizeKey(e.Key, e.PhysicalKey, OperatingSystem.IsMacOS());
 
+    /// <remarks>Латинская буква или цифра раскладки (QWERTY, AZERTY, Dvorak) остаётся как есть — так принято на macOS;
+    /// физическая клавиша нужна только раскладкам без латиницы (русской и т. п.).</remarks>
     internal static Key NormalizeKey(Key key, PhysicalKey physical, bool mac) =>
-        mac && physical.ToQwertyKey() is var q && q != Key.None ? q : key;
+        mac && key is not (>= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9) && physical.ToQwertyKey() is var q && q != Key.None ? q : key;
 
     /// <summary>На macOS ⌘ становится Ctrl сочетания, а физический Control не назначается; на Windows не назначается Win.</summary>
     internal static Gesture? From(Key key, KeyModifiers mods, bool mac)
@@ -112,7 +114,10 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
         bool ctrl = Mods.HasFlag(KeyModifiers.Control), alt = Mods.HasFlag(KeyModifiers.Alt);
         if (Key is >= Key.F1 and <= Key.F12) return null;
         if (!ctrl && !alt) return Loc.T("key.p.mod");
-        if (ctrl && alt && !mac) return Loc.T("key.p.altgr"); // на macOS ⌘⌥ — обычное сочетание, AltGr нет
+        if (ctrl && alt && !mac) return Loc.T("key.p.altgr");
+        if (mac && ctrl && (Key == Key.Tab || Mods == KeyModifiers.Control && Key is Key.H or Key.M or Key.Q))
+            return Loc.T("key.p.macsys"); // ⌘Tab, ⌘H, ⌘M, ⌘Q — у системы
+        if (mac && alt && Moving.Contains(Key)) return Loc.T("key.p.moving"); // ⌥←/⌥→ — переход по словам // на macOS ⌘⌥ — обычное сочетание, AltGr нет
         if (Mods == KeyModifiers.Control && Key is >= Key.D1 and <= Key.D9) return Loc.T("key.p.tabs");
         if (ctrl && (Mods == KeyModifiers.Control && EditorKeys.Contains(Key) || Mods == (KeyModifiers.Control | KeyModifiers.Shift) && Key == Key.Z))
             return Loc.T("key.p.editor");
@@ -123,7 +128,8 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
 }
 
 /// <summary>Команда, которой можно назначить сочетание.</summary>
-sealed record KeyAction(string Id, string? Default)
+/// <param name="MacDefault">Сочетание по умолчанию на macOS, если оно другое (там ⌥← — по словам, ⌘H/⌘Tab — у системы, F3 — Mission Control).</param>
+sealed record KeyAction(string Id, string? Default, string? MacDefault = null)
 {
     /// <summary>Название команды на языке интерфейса (строка act.&lt;id&gt; в <see cref="Strings"/>).</summary>
     public string Title => Loc.T("act." + Id);
@@ -142,9 +148,9 @@ sealed class Keymap
         new("new", "Ctrl+N"),
         new("search", "Ctrl+Shift+F"),
         new("find", "Ctrl+F"),
-        new("replace", "Ctrl+H"),
-        new("findnext", "F3"),
-        new("findprev", "Shift+F3"),
+        new("replace", "Ctrl+H", "Ctrl+Alt+F"),
+        new("findnext", "F3", "Ctrl+G"),
+        new("findprev", "Shift+F3", "Ctrl+Shift+G"),
         new("replaceall", "Ctrl+Shift+H"),
         new("read", "Ctrl+E"),
         new("folder", "Ctrl+Shift+O"),
@@ -152,10 +158,10 @@ sealed class Keymap
         new("export", "Ctrl+Shift+E"),
         new("save", "Ctrl+S"),
         new("close", "Ctrl+W"),
-        new("next", "Ctrl+Tab"),
-        new("prev", "Ctrl+Shift+Tab"),
-        new("back", "Alt+←"),
-        new("forward", "Alt+→"),
+        new("next", "Ctrl+Tab", "Ctrl+Shift+]"),
+        new("prev", "Ctrl+Shift+Tab", "Ctrl+Shift+["),
+        new("back", "Alt+←", "Ctrl+["),
+        new("forward", "Alt+→", "Ctrl+]"),
         new("settings", "Ctrl+,"),
         new("keys", "F1"),
         new("sidebar", null),
@@ -189,12 +195,17 @@ sealed class Keymap
 
     public static KeyAction Find(string id) => Actions.First(a => a.Id == id);
 
+    /// <summary>Сочетание по умолчанию для системы (на macOS — <see cref="KeyAction.MacDefault"/>, если задано).</summary>
+    internal static string? DefaultOf(KeyAction a, bool mac) => mac && a.MacDefault != null ? a.MacDefault : a.Default;
+
+    static string? DefaultOf(string id) => DefaultOf(Find(id), OperatingSystem.IsMacOS());
+
     public Gesture? Get(string id)
     {
         string? v = _settings[Prefix + id];
-        if (v == null) return Gesture.Parse(Find(id).Default);
+        if (v == null) return Gesture.Parse(DefaultOf(id));
         if (v == "none") return null;
-        return Gesture.Parse(v) is { } g && g.Problem() == null ? g : Gesture.Parse(Find(id).Default);
+        return Gesture.Parse(v) is { } g && g.Problem() == null ? g : Gesture.Parse(DefaultOf(id));
     }
 
     /// <summary>Сочетание текстом; пусто — не назначено.</summary>
@@ -215,7 +226,7 @@ sealed class Keymap
             if (g.Problem() is { } problem) return problem;
             if (IdOf(g) is { } other && other != id) return Loc.T("key.taken", Find(other).Title);
         }
-        var def = Gesture.Parse(Find(id).Default);
+        var def = Gesture.Parse(DefaultOf(id));
         _settings[Prefix + id] = gesture == def ? null : gesture?.Store() ?? "none";
         Changed?.Invoke();
         return null;

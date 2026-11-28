@@ -23,7 +23,30 @@ public class KeymapTests
 public class LayoutKeyTests
 {
     // Русская раскладка на macOS: Avalonia отдаёт «логическую» клавишу по символу, физическая — V.
-    [Fact] public void Mac_UsesPhysicalQwertyKey() => Assert.Equal(Key.V, Gesture.NormalizeKey(Key.A, PhysicalKey.V, mac: true));
+    [Fact] public void Mac_NonLatinLayout_UsesPhysicalQwertyKey() => Assert.Equal(Key.V, Gesture.NormalizeKey(Key.None, PhysicalKey.V, mac: true));
+    // AZERTY: ⌘Z нажимается физической клавишей W — сочетание должно остаться Z.
+    [Fact] public void Mac_LatinLetter_KeepsLayoutKey() => Assert.Equal(Key.Z, Gesture.NormalizeKey(Key.Z, PhysicalKey.W, mac: true));
+    [Fact] public void Mac_LatinDigit_KeepsLayoutKey() => Assert.Equal(Key.D1, Gesture.NormalizeKey(Key.D1, PhysicalKey.Digit2, mac: true));
     [Fact] public void Mac_UnknownPhysical_KeepsKey() => Assert.Equal(Key.F5, Gesture.NormalizeKey(Key.F5, PhysicalKey.None, mac: true));
     [Fact] public void Win_KeepsKey() => Assert.Equal(Key.A, Gesture.NormalizeKey(Key.A, PhysicalKey.V, mac: false));
+}
+
+public class MacDefaultsTests
+{
+    [Fact] public void Mac_OptionArrows_NotAssignable() => Assert.NotNull(new Gesture(Key.Left, KeyModifiers.Alt).Problem(mac: true));
+    [Fact] public void Win_AltArrows_StillAssignable() => Assert.Null(new Gesture(Key.Left, KeyModifiers.Alt).Problem(mac: false));
+    [Fact] public void Mac_CmdTab_NotAssignable() => Assert.NotNull(new Gesture(Key.Tab, KeyModifiers.Control).Problem(mac: true));
+    [Fact] public void Mac_CmdH_NotAssignable() => Assert.NotNull(new Gesture(Key.H, KeyModifiers.Control).Problem(mac: true));
+    [Fact] public void Mac_EveryDefault_IsAssignable()
+    {
+        foreach (var a in Keymap.Actions)
+            if (Gesture.Parse(Keymap.DefaultOf(a, mac: true)) is { } g) Assert.True(g.Problem(mac: true) == null, $"{a.Id}: {g.Store()}");
+    }
+    [Fact] public void Win_Defaults_Unchanged()
+    {
+        Assert.Equal("Alt+←", Keymap.DefaultOf(Keymap.Find("back"), mac: false));
+        Assert.Equal("Ctrl+H", Keymap.DefaultOf(Keymap.Find("replace"), mac: false));
+        Assert.Equal("Ctrl+Tab", Keymap.DefaultOf(Keymap.Find("next"), mac: false));
+    }
+    [Fact] public void Mac_Back_IsCmdBracket() => Assert.Equal("Ctrl+[", Keymap.DefaultOf(Keymap.Find("back"), mac: true));
 }
