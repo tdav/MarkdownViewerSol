@@ -24,6 +24,7 @@ public sealed class App : Application
         // При отключённом DynamicCodeSupport (PublishAot) Avalonia ищет сборку только среди уже загруженных в AppDomain.
         GC.KeepAlive(typeof(AvaloniaEdit.TextEditor).Assembly);
 
+        Name = "Leaflet"; // название в строке меню macOS (иначе «Avalonia Application»)
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
         Styles.Add(new StyleInclude(new Uri($"avares://{typeof(App).Assembly.GetName().Name}/"))

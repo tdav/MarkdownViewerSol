@@ -19,3 +19,11 @@ public class KeymapTests
     [Fact] public void Parse_RoundTrip_StaysCtrl() => Assert.Equal(new Gesture(Key.O, KeyModifiers.Control), Gesture.Parse("Ctrl+O"));
     [Fact] public void MacText_ReplacesCtrl() => Assert.Equal("⌘1…9, ⌘+щелчок", Gesture.MacText("Ctrl+1…9, Ctrl+щелчок"));
 }
+
+public class LayoutKeyTests
+{
+    // Русская раскладка на macOS: Avalonia отдаёт «логическую» клавишу по символу, физическая — V.
+    [Fact] public void Mac_UsesPhysicalQwertyKey() => Assert.Equal(Key.V, Gesture.NormalizeKey(Key.A, PhysicalKey.V, mac: true));
+    [Fact] public void Mac_UnknownPhysical_KeepsKey() => Assert.Equal(Key.F5, Gesture.NormalizeKey(Key.F5, PhysicalKey.None, mac: true));
+    [Fact] public void Win_KeepsKey() => Assert.Equal(Key.A, Gesture.NormalizeKey(Key.A, PhysicalKey.V, mac: false));
+}

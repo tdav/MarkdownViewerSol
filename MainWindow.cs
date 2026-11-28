@@ -89,9 +89,11 @@ public sealed partial class MainWindow : Window
         FontFamily = Skin.Font;
         Background = Skin.Bg;
         // Заголовок окна — полоса вкладок со своими кнопками (системный заголовок Avalonia 12 ложится поверх вкладок).
-        WindowDecorations = WindowDecorations.BorderOnly;
+        // На macOS — системные кнопки «светофора» поверх полосы вкладок (свои кнопки заголовка там не показываются).
+        WindowDecorations = OperatingSystem.IsMacOS() ? WindowDecorations.Full : WindowDecorations.BorderOnly;
         // Без этого Windows 10 рисует над вкладками белую полосу 7 px (верхняя рамка изменения размера); при BorderOnly свой заголовок Avalonia не рисует.
         ExtendClientAreaToDecorationsHint = true;
+        if (OperatingSystem.IsMacOS()) ExtendClientAreaTitleBarHeightHint = 36;
 
         Editor = new TextEditor
         {
@@ -1157,20 +1159,21 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (e.KeyModifiers == Gesture.Primary && e.Key is >= Key.D1 and <= Key.D9)
+        var key = Gesture.KeyOf(e); // без учёта раскладки (macOS)
+        if (e.KeyModifiers == Gesture.Primary && key is >= Key.D1 and <= Key.D9)
         {
-            int i = e.Key - Key.D1;
+            int i = key - Key.D1;
             if (i < _tabs.Count) Activate(_tabs[i]);
             e.Handled = true;
             return;
         }
-        if ((e.Key == Key.V && e.KeyModifiers == Gesture.Primary || e.Key == Key.Insert && e.KeyModifiers == KeyModifiers.Shift)
+        if ((key == Key.V && e.KeyModifiers == Gesture.Primary || e.Key == Key.Insert && e.KeyModifiers == KeyModifiers.Shift)
             && Editor.TextArea.IsKeyboardFocusWithin && OperatingSystem.IsWindows() && TryPasteAttachment())
         {
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.V && e.KeyModifiers == KeyModifiers.Meta && OperatingSystem.IsMacOS()
+        if (key == Key.V && e.KeyModifiers == KeyModifiers.Meta && OperatingSystem.IsMacOS()
             && Editor.TextArea.IsKeyboardFocusWithin && !Editor.IsReadOnly && _tab != null)
         {
             e.Handled = true;

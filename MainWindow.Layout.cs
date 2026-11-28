@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         };
         var caption = new StackPanel
         {
-            Orientation = Orientation.Horizontal, [DockPanel.DockProperty] = Dock.Right,
+            Orientation = Orientation.Horizontal, [DockPanel.DockProperty] = Dock.Right, IsVisible = !OperatingSystem.IsMacOS(),
             Children =
             {
                 CaptionButton(Ui.Minimize, "win.min", () => WindowState = WindowState.Minimized, false),
@@ -52,7 +52,7 @@ public sealed partial class MainWindow
         _topBar = new Border
         {
             Height = 36, Background = Skin.Panel2, BorderBrush = Skin.Line, BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(8, 0, 0, 0), Child = top,
+            Padding = new Thickness(OperatingSystem.IsMacOS() ? 78 : 8, 0, 0, 0), Child = top, // слева на macOS — место под «светофор»
         };
         _topBar.PointerPressed += (_, e) =>
         {

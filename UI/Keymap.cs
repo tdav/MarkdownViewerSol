@@ -82,7 +82,14 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
     }
 
     /// <summary>Нажатие как сочетание; null — это только модификатор, клавиша без названия или нажата Win.</summary>
-    public static Gesture? From(KeyEventArgs e) => From(e.Key, e.KeyModifiers, OperatingSystem.IsMacOS());
+    public static Gesture? From(KeyEventArgs e) => From(KeyOf(e), e.KeyModifiers, OperatingSystem.IsMacOS());
+
+    /// <summary>Клавиша нажатия без учёта раскладки: на macOS Avalonia даёт клавишу по символу (в русской раскладке ⌘V приходит не как V),
+    /// поэтому берётся физическая клавиша в раскладке QWERTY.</summary>
+    public static Key KeyOf(KeyEventArgs e) => NormalizeKey(e.Key, e.PhysicalKey, OperatingSystem.IsMacOS());
+
+    internal static Key NormalizeKey(Key key, PhysicalKey physical, bool mac) =>
+        mac && physical.ToQwertyKey() is var q && q != Key.None ? q : key;
 
     /// <summary>На macOS ⌘ становится Ctrl сочетания, а физический Control не назначается; на Windows не назначается Win.</summary>
     internal static Gesture? From(Key key, KeyModifiers mods, bool mac)
