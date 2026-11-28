@@ -38,9 +38,17 @@ public static class WindowPlacement
     [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
 
     /// <summary>Подключённые мониторы (пусто, если спросить нельзя — тогда положение не трогаем).</summary>
-    public static List<Mon> Monitors()
+    public static List<Mon> Monitors(Avalonia.Controls.Screens? screens = null)
     {
         var list = new List<Mon>();
+        if (!OperatingSystem.IsWindows())
+        {
+            // Без Win32: мониторы из Avalonia (на macOS координаты и масштаб — её же, их и сохраняет окно).
+            foreach (var s in screens?.All ?? [])
+                list.Add(new Mon(new Area(s.Bounds.X, s.Bounds.Y, s.Bounds.Right, s.Bounds.Bottom),
+                    new Area(s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Right, s.WorkingArea.Bottom), s.Scaling, s.IsPrimary));
+            return list;
+        }
         try
         {
             EnumDisplayMonitors(0, 0, (nint m, nint dc, ref RECT r, nint d) =>

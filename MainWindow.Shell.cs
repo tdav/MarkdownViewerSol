@@ -45,6 +45,7 @@ public sealed partial class MainWindow
     /// </summary>
     void InitNativeBackdrop()
     {
+        if (!OperatingSystem.IsWindows()) return;
         if (TryGetPlatformHandle()?.Handle is not { } hwnd || hwnd == 0) return;
 
         UpdateNativeBackdrop();
@@ -84,6 +85,7 @@ public sealed partial class MainWindow
     /// <summary>Обновляет системный фон Win32-окна и атрибуты DWM при запуске и смене темы.</summary>
     void UpdateNativeBackdrop()
     {
+        if (!OperatingSystem.IsWindows()) return;
         if (TryGetPlatformHandle()?.Handle is not { } hwnd || hwnd == 0) return;
 
         var c = Skin.Bg.Color;
@@ -134,7 +136,7 @@ public sealed partial class MainWindow
     {
         var saved = new Saved(SavedInt("x"), SavedInt("y"), _settings.Number("w", 1240), _settings.Number("h", 800),
             _settings["max"] == "1", SavedInt("maxx"), SavedInt("maxy"), SavedScale());
-        var p = WindowPlacement.Fit(saved, WindowPlacement.Monitors());
+        var p = WindowPlacement.Fit(saved, WindowPlacement.Monitors(Screens));
         Width = p.W;
         Height = p.H;
         if (p.X is { } x && p.Y is { } y)
@@ -146,7 +148,7 @@ public sealed partial class MainWindow
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
         _normalW = p.W;
         _normalH = p.H;
-        _normalScale = (WindowPlacement.Monitors().FirstOrDefault(m => p.X is { } px && p.Y is { } py && m.Bounds.Has(px, py)))?.Scale ?? 1;
+        _normalScale = (WindowPlacement.Monitors(Screens).FirstOrDefault(m => p.X is { } px && p.Y is { } py && m.Bounds.Has(px, py)))?.Scale ?? 1;
         _lastMax = p.Max;
         if (p.Max) WindowState = WindowState.Maximized;
 

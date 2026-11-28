@@ -447,7 +447,7 @@ public sealed partial class Vault
             try { MoveToMacTrash(note.Path, System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Trash")); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException(Loc.T("trash.fail", e.Message), e); }
         }
-        else if (!ReadOnly && File.Exists(note.Path))
+        else if (!ReadOnly && File.Exists(note.Path) && OperatingSystem.IsWindows())
         {
             var op = new ShFileOp { Func = 3, From = note.Path + "\0\0", Flags = 0x4 | 0x10 | 0x40 | 0x400 }; // FO_DELETE; тихо, без вопросов, в корзину
             int code = SHFileOperation(ref op);
@@ -483,6 +483,7 @@ public sealed partial class Vault
         public string? ProgressTitle;
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")]
     static extern int SHFileOperation(ref ShFileOp op);
 

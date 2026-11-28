@@ -6,6 +6,7 @@ namespace Leaflet.Core;
 /// Ярлык на рабочем столе при самом первом запуске: один раз (флаг <c>shortcut</c> в settings.ini),
 /// не из папки сборки (в поставке рядом с exe лежит portable.txt, ярлык создаётся и там: он только указывает на exe). Удалённый пользователем ярлык заново не появляется.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 static class DesktopShortcut
 {
     public const string Key = "shortcut";

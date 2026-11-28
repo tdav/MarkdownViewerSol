@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
+using Avalonia.Platform.Storage;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
@@ -82,8 +83,17 @@ public sealed class App : Application
         {
             var window = new MainWindow(Program.Args);
             desktop.MainWindow = window;
-            if (SingleInstance.Applies(Program.Args))
+            if (OperatingSystem.IsWindows() && SingleInstance.Applies(Program.Args))
                 SingleInstance.Listen(paths => Avalonia.Threading.Dispatcher.UIThread.Post(() => window.OpenExternal(paths)));
+            // macOS: файлы из Finder («Открыть», «Открыть с помощью», перетаскивание на значок) приходят запущенному приложению событием,
+            // в том числе при холодном старте — уже после создания окна.
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+                activatable.Activated += (_, e) =>
+                {
+                    if (e is not FileActivatedEventArgs f) return;
+                    var paths = f.Files.Select(x => x.TryGetLocalPath()).OfType<string>().ToList();
+                    if (paths.Count > 0) Avalonia.Threading.Dispatcher.UIThread.Post(() => window.OpenExternal(paths));
+                };
         }
         base.OnFrameworkInitializationCompleted();
     }

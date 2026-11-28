@@ -4,7 +4,6 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Leaflet.Core;
 
-[assembly: SupportedOSPlatform("windows")]
 
 namespace Leaflet;
 
@@ -14,6 +13,7 @@ static class Program
     public static readonly Stopwatch Clock = Stopwatch.StartNew();
     public static string[] Args { get; private set; } = [];
 
+    [SupportedOSPlatform("windows")]
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBoxW(nint hwnd, string text, string caption, uint type);
 
     [STAThread]
@@ -31,7 +31,7 @@ static class Program
         if (args.Contains("--register") || args.Contains("--unregister")) return Association(args);
         if (args.Contains("--version")) { Message(AppVersion.Text); return 0; }
         if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?")) { Message(Usage); return 0; }
-        if (SingleInstance.Applies(args) && SingleInstance.TryForward(args)) return 0;
+        if (OperatingSystem.IsWindows() && SingleInstance.Applies(args) && SingleInstance.TryForward(args)) return 0;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -85,5 +85,9 @@ static class Program
         }
     }
 
-    static void Message(string text) => MessageBoxW(0, text, "Leaflet", 0x40 /* MB_ICONINFORMATION */);
+    static void Message(string text)
+    {
+        if (OperatingSystem.IsWindows()) MessageBoxW(0, text, "Leaflet", 0x40 /* MB_ICONINFORMATION */);
+        else Console.WriteLine(text);
+    }
 }

@@ -63,6 +63,7 @@ public sealed partial class MainWindow
     /// Ctrl+V / Shift+Insert в редакторе: если в буфере нет текста, но есть файлы или картинка — они становятся вложениями.
     /// Текст (даже вместе с картинкой, как из Word или Excel) вставляет сам редактор.
     /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     bool TryPasteAttachment()
     {
         if (_tab == null || _vault == null || Editor.IsReadOnly || WinClipboard.HasText) return false;

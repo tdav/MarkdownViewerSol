@@ -9,6 +9,7 @@ namespace Leaflet.Core;
 /// передаёт ему пути из командной строки и выходит. Папка данных входит в имя: портативная копия и обычная
 /// установка (и тесты с <c>--data</c>) друг друга не трогают.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 static class SingleInstance
 {
     const string Magic = "LEAF1";

@@ -178,7 +178,7 @@ public sealed partial class MainWindow : Window
             if (_tab != null) Editor.Focus();
             if (data == null && !_settings.ReadOnly)
             {
-                DesktopShortcut.EnsureFirstRun(_settings, FileAssoc.ExePath);
+                if (OperatingSystem.IsWindows()) DesktopShortcut.EnsureFirstRun(_settings, FileAssoc.ExePath);
                 if (FileAssoc.EnsureFirstRun(_settings, FileAssoc.ExePath) && !FileAssoc.IsDefault())
                     ShowAssocBanner();
             }
@@ -1182,7 +1182,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         if ((e.Key == Key.V && e.KeyModifiers == Gesture.Primary || e.Key == Key.Insert && e.KeyModifiers == KeyModifiers.Shift)
-            && Editor.TextArea.IsKeyboardFocusWithin && TryPasteAttachment())
+            && Editor.TextArea.IsKeyboardFocusWithin && OperatingSystem.IsWindows() && TryPasteAttachment())
         {
             e.Handled = true;
             return;

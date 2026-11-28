@@ -8,6 +8,7 @@ namespace Leaflet.Core;
 /// Буфер обмена Windows напрямую: картинка (формат «PNG» как есть, иначе CF_DIB → PNG) и файлы из проводника (CF_HDROP).
 /// Синхронно и без пересжатия через Avalonia; текст по-прежнему вставляет редактор.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public static class WinClipboard
 {
     const uint CF_DIB = 8, CF_UNICODETEXT = 13, CF_HDROP = 15, GMEM_MOVEABLE = 2;

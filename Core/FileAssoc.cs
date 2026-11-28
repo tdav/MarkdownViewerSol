@@ -18,9 +18,44 @@ static class FileAssoc
     public const string SettingsKey = "assoc";
     public static readonly string[] Extensions = [".md", ".markdown", ".mdown", ".mkd"];
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     [DllImport("shell32.dll")] static extern void SHChangeNotify(int eventId, uint flags, nint a, nint b);
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     [DllImport("shlwapi.dll", ExactSpelling = true)]
     static extern unsafe int AssocQueryStringW(int flags, int str, char* pszAssoc, char* pszExtra, char* pszOut, ref uint pcchOut);
+
+    /// <summary>Можно ли снять привязку: на macOS она задаётся Info.plist приложения и не снимается.</summary>
+    public static bool CanUnregister => OperatingSystem.IsWindows();
+
+    /// <summary>Регистрирует типы файлов (Windows — реестр HKCU; macOS — делает Leaflet программой по умолчанию для .md).</summary>
+    public static void Register(string exe)
+    {
+        if (OperatingSystem.IsWindows()) WinRegister(exe);
+        else MacSetDefault();
+    }
+
+    public static void Unregister()
+    {
+        if (OperatingSystem.IsWindows()) WinUnregister();
+    }
+
+    /// <summary>Зарегистрированы ли типы файлов; на macOS — всегда (через Info.plist).</summary>
+    public static bool IsRegistered() => !OperatingSystem.IsWindows() || WinIsRegistered();
+
+    /// <summary>Открывается ли .md сейчас этой программой.</summary>
+    public static bool IsDefault() => OperatingSystem.IsWindows() ? WinIsDefault() : MacIsDefault();
+
+    /// <summary>Windows — страница «Приложения по умолчанию»; macOS — сразу назначает Leaflet программой для .md.</summary>
+    public static void OpenDefaultSettings()
+    {
+        if (OperatingSystem.IsWindows()) WinOpenDefaultSettings();
+        else MacSetDefault();
+    }
+
+    // macOS: заполняется в MacFileAssoc (задача 6).
+    static bool MacEnsureFirstRun(Settings settings) => false;
+    static bool MacIsDefault() => false;
+    static void MacSetDefault() { }
 
     public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "mviewer.exe");
 
@@ -46,18 +81,19 @@ static class FileAssoc
     public static bool EnsureFirstRun(Settings settings, string exe)
     {
         if (settings.ReadOnly) return false;
+        if (!OperatingSystem.IsWindows()) return MacEnsureFirstRun(settings);
         try
         {
             if (settings[SettingsKey] == null)
             {
-                Register(exe);
+                WinRegister(exe);
                 settings[SettingsKey] = "1";
                 settings.Save();
                 return true;
             }
-            if (settings[SettingsKey] == "1" && !IsRegistered())
+            if (settings[SettingsKey] == "1" && !WinIsRegistered())
             {
-                Register(exe);
+                WinRegister(exe);
             }
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
@@ -65,7 +101,8 @@ static class FileAssoc
     }
 
     /// <param name="classes">Куда писать классы; в тестах — отдельная ветка вместо <see cref="Classes"/> (остальные пути — так же).</param>
-    public static void Register(string exe, string classes = Classes, string? regApps = RegisteredApps, string capabilities = Capabilities)
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void WinRegister(string exe, string classes = Classes, string? regApps = RegisteredApps, string capabilities = Capabilities)
     {
         var hkcu = Registry.CurrentUser;
         string cmd = $"\"{exe}\" \"%1\"";
@@ -121,7 +158,8 @@ static class FileAssoc
         Notify(classes);
     }
 
-    public static void Unregister(string classes = Classes, string? regApps = RegisteredApps, string capabilities = Capabilities)
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void WinUnregister(string classes = Classes, string? regApps = RegisteredApps, string capabilities = Capabilities)
     {
         var hkcu = Registry.CurrentUser;
         string appKey = Path.GetFileName(ExePath);
@@ -151,14 +189,16 @@ static class FileAssoc
         Notify(classes);
     }
 
-    public static bool IsRegistered(string classes = Classes)
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static bool WinIsRegistered(string classes = Classes)
     {
         using var k = Registry.CurrentUser.OpenSubKey($@"{classes}\{ProgId}\shell\open\command");
         return k?.GetValue(null) is string s && s.Contains(ExePath, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Проверяет через оболочку Windows, открывается ли сейчас <paramref name="ext"/> именно этим исполняемым файлом.</summary>
-    public static unsafe bool IsDefault(string ext = ".md")
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static unsafe bool WinIsDefault(string ext = ".md")
     {
         const int ASSOCSTR_EXECUTABLE = 2;
         uint cch = 1024;
@@ -181,7 +221,8 @@ static class FileAssoc
     }
 
     /// <summary>Открывает страницу приложения в «Параметры Windows → Приложения по умолчанию» для подтверждения выбора в 1 клик.</summary>
-    public static void OpenDefaultSettings()
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void WinOpenDefaultSettings()
     {
         try
         {
@@ -193,12 +234,14 @@ static class FileAssoc
         }
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     static void SetDefault(RegistryKey root, string path, string value)
     {
         using var k = root.CreateSubKey(path);
         k.SetValue(null, value);
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     static void Notify(string classes)
     {
         if (classes == Classes) SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, 0, 0);
