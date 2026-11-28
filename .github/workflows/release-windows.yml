@@ -1,0 +1,48 @@
+# Сборка Leaflet для Windows (Native AOT, win-x64) и загрузка архива в релиз GitHub.
+# Native AOT собирает только под ту ОС, на которой идёт сборка, поэтому Windows-версия собирается здесь, а не на Mac.
+# Запуск: при публикации релиза или вручную (Actions → Release Windows → Run workflow, указать тег).
+name: Release Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Тег релиза (например, 3.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Tests
+        run: dotnet test tests/mviewer.Tests -c Release
+
+      - name: Publish (Native AOT, win-x64)
+        run: dotnet publish mviewer.csproj -c Release -r win-x64 -o publish
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Remove-Item publish\*.pdb -ErrorAction SilentlyContinue
+          Get-ChildItem publish
+          Compress-Archive -Path publish\* -DestinationPath "Leaflet-$env:TAG-windows-x64.zip"
+
+      - name: Upload to release
+        shell: pwsh
+        run: gh release upload "$env:TAG" "Leaflet-$env:TAG-windows-x64.zip" --clobber --repo "${{ github.repository }}"
