@@ -1187,6 +1187,13 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.V && e.KeyModifiers == KeyModifiers.Meta && OperatingSystem.IsMacOS()
+            && Editor.TextArea.IsKeyboardFocusWithin && !Editor.IsReadOnly && _tab != null)
+        {
+            e.Handled = true;
+            _ = PasteMacAsync();
+            return;
+        }
         if (_keys.Match(e) is not { } id) return;
         // F2 в списке заметок переименовывает строку списка, а не открытую заметку.
         if (id == "rename" && (_tab == null || _side.IsKeyboardFocusWithin)) return;

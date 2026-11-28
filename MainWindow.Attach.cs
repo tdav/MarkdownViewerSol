@@ -69,17 +69,48 @@ public sealed partial class MainWindow
         if (_tab == null || _vault == null || Editor.IsReadOnly || WinClipboard.HasText) return false;
         if (WinClipboard.HasFiles)
         {
-            var files = WinClipboard.Files().Where(File.Exists).ToList();
-            if (files.Count == 0) return false;
-            AttachFiles(files, Editor.TextArea.Caret.Offset);
+            var files = WinClipboard.Files().Where(File.Exists).ToArray();
+            if (files.Length == 0) return false;
+            AttachFromClip(new ClipContent(false, files, null));
             return true;
         }
         if (!WinClipboard.HasImage) return false;
         var png = WinClipboard.ImagePng();
         if (png == null) { _notice = Loc.T("attach.clip.fail"); UpdateStatus(); return true; }
+        AttachFromClip(new ClipContent(false, [], png));
+        return true;
+    }
+
+    /// <summary>
+    /// ⌘V на macOS: буфер читается асинхронно, поэтому нажатие перехватывается всегда; текст (или пустой буфер) отдаётся
+    /// обычной вставке редактора, файлы и картинка становятся вложениями.
+    /// </summary>
+    async Task PasteMacAsync()
+    {
         try
         {
-            string path = _vault.AddAttachment(_tab.Note, png, Loc.T("attach.shot", DateTime.Now));
+            var c = Clipboard is { } clip ? await MacClipboard.ReadAsync(clip) : new ClipContent(true, [], null);
+            if (_tab == null || _vault == null || Editor.IsReadOnly || !c.HasAttachment) { Editor.Paste(); return; }
+            var files = c.Files.Where(File.Exists).ToArray();
+            if (c.Files.Length > 0 && files.Length == 0) { Editor.Paste(); return; }
+            AttachFromClip(c with { Files = files });
+        }
+        catch (Exception ex)
+        {
+            _notice = Loc.T("attach.clip.fail") + " " + ex.Message;
+            UpdateStatus();
+        }
+    }
+
+    /// <summary>Вставляет содержимое буфера вложением: файлы — <see cref="AttachFiles"/>, картинка — новым файлом в папке вложений.</summary>
+    void AttachFromClip(ClipContent c)
+    {
+        if (_tab == null || _vault == null) return;
+        if (c.Files.Length > 0) { AttachFiles(c.Files, Editor.TextArea.Caret.Offset); return; }
+        if (c.Png == null) return;
+        try
+        {
+            string path = _vault.AddAttachment(_tab.Note, c.Png, Loc.T("attach.shot", DateTime.Now));
             InsertLinks([path], Editor.TextArea.Caret.Offset);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -87,7 +118,6 @@ public sealed partial class MainWindow
             _notice = Loc.T("attach.save.fail") + ex.Message;
             UpdateStatus();
         }
-        return true;
     }
 
     /// <summary>Файлы снаружи копируются в папку вложений, из хранилища — только ссылка (заметка .md — [[ссылкой]]).</summary>
