@@ -7,7 +7,7 @@ public class SettingsTests
 {
     [Fact]
     public void MacDataDir_IsApplicationSupport() =>
-        Assert.Equal("/Users/u/Library/Application Support/Leaflet", Settings.PlatformDataDir(true, "/Users/u", "/Users/u/.config"));
+        Assert.Equal(Path.Combine("/Users/u", "Library", "Application Support", "Leaflet"), Settings.PlatformDataDir(true, "/Users/u", "/Users/u/.config"));
 
     [Fact]
     public void WindowsDataDir_IsAppData() =>
