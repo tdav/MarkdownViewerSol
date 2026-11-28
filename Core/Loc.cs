@@ -46,6 +46,8 @@ public static class Loc
 
     public static string T(string id)
     {
+        // На macOS у части строк (про Windows, реестр, корзину) есть свой вариант «id.mac».
+        if (OperatingSystem.IsMacOS() && !id.EndsWith(".mac", StringComparison.Ordinal) && _table.ContainsKey(id + ".mac")) id += ".mac";
         string s = _table.TryGetValue(id, out var t) ? t : Strings.En.TryGetValue(id, out var e) ? e : id;
         return OperatingSystem.IsMacOS() && s.Contains("Ctrl") ? Leaflet.UI.Gesture.MacText(s) : s;
     }

@@ -90,9 +90,10 @@ public static class PdfExport
             _st = st;
             _chars = chars;
             _baseDir = _pageDir = baseDir;
-            _body = Installed(st.Fonts) ?? "Segoe UI";
-            _mono = Installed(st.MonoFonts) ?? "Consolas";
-            _symbols = Installed(["Segoe UI Symbol"]);
+            bool mac = OperatingSystem.IsMacOS();
+            _body = Installed(st.Fonts) ?? (mac ? "Helvetica Neue" : "Segoe UI");
+            _mono = Installed(st.MonoFonts) ?? (mac ? "Menlo" : "Consolas");
+            _symbols = Installed(mac ? ["Apple Symbols"] : ["Segoe UI Symbol"]);
             var now = DateTime.Now;
             _doc = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata
             {
@@ -160,7 +161,7 @@ public static class PdfExport
         {
             if (_faces.TryGetValue((family, bold, italic), out var face)) return face;
             face = SKTypeface.FromFamilyName(family, bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal,
-                SKFontStyleWidth.Normal, italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright) ?? SKTypeface.FromFamilyName("Segoe UI");
+                SKFontStyleWidth.Normal, italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright) ?? SKTypeface.FromFamilyName(OperatingSystem.IsMacOS() ? "Helvetica Neue" : "Segoe UI");
             return _faces[(family, bold, italic)] = Subset(face);
         }
 

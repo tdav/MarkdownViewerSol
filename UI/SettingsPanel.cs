@@ -353,7 +353,7 @@ sealed class SettingsPanel : Panel
         _attachName.Text = _settings.AttachFolder;
         bool reg = FileAssoc.IsRegistered(), def = reg && FileAssoc.IsDefault();
         _assocText.Text = def ? Loc.T("set.assoc.default") : reg ? Loc.T("set.assoc.reg") : Loc.T("set.assoc.none");
-        _assocRemove.IsVisible = reg;
+        _assocRemove.IsVisible = reg && FileAssoc.CanUnregister;
         SizeStepper.Refresh();
         WidthStepper.Refresh();
         AutosaveStepper.Refresh();

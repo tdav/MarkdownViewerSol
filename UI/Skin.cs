@@ -29,8 +29,12 @@ static class Skin
         StatusBack = new(), StatusFg = new(), Found = new(), FoundNow = new(), DiffAdd = new(), DiffDel = new(), DiffAddFg = new(), DiffDelFg = new(),
         HelpBack = new(), HelpBorder = new(), HelpFg = new();
 
-    /// <summary>Интерфейс и текст заметок: Графит — системный Segoe UI, Терминал — Consolas (запасной шрифт макета 3; JetBrains Mono не встраиваем).</summary>
-    public static readonly FontFamily GraphiteFont = new("Segoe UI"), TerminalFont = new("Consolas");
+    /// <summary>Системные шрифты: Windows — Segoe UI / Consolas / Segoe UI Symbol, macOS — Helvetica Neue / Menlo / Apple Symbols.</summary>
+    public static readonly string BaseFontName = OperatingSystem.IsMacOS() ? "Helvetica Neue" : "Segoe UI";
+    public static readonly string[] MonoFontNames = OperatingSystem.IsMacOS() ? ["Menlo", "Monaco", "Courier New"] : ["Cascadia Mono", "Consolas", "Courier New"];
+
+    /// <summary>Интерфейс и текст заметок: Графит — системный шрифт (Segoe UI / Helvetica Neue), Терминал — Consolas / Menlo (запасной шрифт макета 3; JetBrains Mono не встраиваем).</summary>
+    public static readonly FontFamily GraphiteFont = new(BaseFontName), TerminalFont = new(OperatingSystem.IsMacOS() ? "Menlo" : "Consolas");
     public static FontFamily Font { get; private set; } = GraphiteFont;
     /// <summary>Шрифт и размер, выбранные в настройках (null и 0 — как в теме). Шрифт — только для текста заметок.</summary>
     public static string? UserFont { get; private set; }
@@ -40,8 +44,8 @@ static class Skin
     public static double EditorSize { get; private set; } = 16;
     /// <summary>Размер текста заметки в текущей теме без настроек.</summary>
     public static double ThemeSize => IsTerminal ? 14.5 : 16;
-    public static readonly Typeface Symbols = new(new FontFamily("Segoe UI Symbol, Segoe UI"));
-    public static readonly Typeface Mono = new(new FontFamily("Cascadia Mono, Consolas, Courier New"));
+    public static readonly Typeface Symbols = new(new FontFamily(OperatingSystem.IsMacOS() ? "Apple Symbols, Helvetica Neue" : "Segoe UI Symbol, Segoe UI"));
+    public static readonly Typeface Mono = new(new FontFamily(string.Join(", ", MonoFontNames)));
     public static double MonoSize { get; private set; } = 14.5;
     static readonly double[] GraphiteHeadings = [16, 28, 23, 20, 18, 17, 16], TerminalHeadings = [14.5, 19, 17, 16, 15, 14.5, 14.5];
     public static double[] HeadingSize { get; private set; } = GraphiteHeadings;
@@ -125,10 +129,10 @@ static class Skin
     public static Core.ExportStyle ExportStyle(int width)
     {
         string[] fonts = UserFont != null ? [UserFont, Font.Name] : [Font.Name];
-        if (!IsTerminal && !fonts.Contains("Segoe UI")) fonts = [.. fonts, "Segoe UI"];
+        if (!IsTerminal && !fonts.Contains(BaseFontName)) fonts = [.. fonts, BaseFontName];
         return new(Bg.Color.ToUInt32(), Panel.Color.ToUInt32(), Fg.Color.ToUInt32(), Mute.Color.ToUInt32(), Accent.Color.ToUInt32(),
             CodeBack.Color.ToUInt32(), Heading.Color.ToUInt32(), QuoteText.Color.ToUInt32(), Highlight.Color.ToUInt32(), Line.Color.ToUInt32(),
-            fonts.Distinct().ToArray(), ["Cascadia Mono", "Consolas", "Courier New"], EditorSize, MonoSize, HeadingSize, IsTerminal, width);
+            fonts.Distinct().ToArray(), MonoFontNames, EditorSize, MonoSize, HeadingSize, IsTerminal, width);
     }
 
     static Color C(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);

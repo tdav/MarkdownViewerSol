@@ -1064,9 +1064,11 @@ public sealed partial class MainWindow : Window
             .. (FileAssoc.IsRegistered() && !FileAssoc.IsDefault()
                 ? new PaletteItem[] { new(Loc.T("cmd.setdefault"), null, () => FileAssoc.OpenDefaultSettings(), Loc.T("cmd.setdefault.sub")) }
                 : []),
-            FileAssoc.IsRegistered()
-                ? new(Loc.T("cmd.unregister"), null, () => Association(register: false), Loc.T("cmd.assoc.sub"))
-                : new(Loc.T("cmd.register"), null, () => Association(register: true), Loc.T("cmd.assoc.sub")),
+            .. (!FileAssoc.IsRegistered()
+                ? new PaletteItem[] { new(Loc.T("cmd.register"), null, () => Association(register: true), Loc.T("cmd.assoc.sub")) }
+                : FileAssoc.CanUnregister
+                    ? new PaletteItem[] { new(Loc.T("cmd.unregister"), null, () => Association(register: false), Loc.T("cmd.assoc.sub")) }
+                    : []),
             new(Loc.T("cmd.manual"), null, OpenManual, Loc.T("cmd.manual.sub")),
             new(Loc.T("cmd.help"), null, OpenHelp, "dalink.to/olegche"),
         ];

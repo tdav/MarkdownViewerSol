@@ -605,7 +605,7 @@ public static partial class Export
 
     static string Css(ExportStyle st)
     {
-        bool mono = st.Fonts.Length > 0 && st.Fonts[0] is "Consolas" or "Cascadia Mono" or "Courier New";
+        bool mono = st.Fonts.Length > 0 && st.Fonts[0] is "Consolas" or "Cascadia Mono" or "Courier New" or "Menlo" or "Monaco";
         var sb = new StringBuilder();
         sb.Append($$"""
             :root { color-scheme: dark; }
@@ -631,7 +631,7 @@ public static partial class Export
             li > ul, li > ol { margin: 0; }
             li::marker { color: {{Css(st.Mute)}}; }
             li.task { list-style: none; }
-            li.task .box { display: inline-block; width: 1.4em; margin-left: -1.4em; font-family: "Segoe UI Symbol", {{Fonts(st.Fonts, "sans-serif")}}; color: {{Css(st.Mute)}}; }
+            li.task .box { display: inline-block; width: 1.4em; margin-left: -1.4em; font-family: "Segoe UI Symbol", "Apple Symbols", {{Fonts(st.Fonts, "sans-serif")}}; color: {{Css(st.Mute)}}; }
             li.done .box { color: {{Css(st.Accent)}}; }
             table { border-collapse: collapse; margin: 0 0 1em; }
             th, td { border: 1px solid {{Css(st.Line)}}; padding: 6px 12px; vertical-align: top; }

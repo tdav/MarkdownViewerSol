@@ -52,10 +52,25 @@ static class FileAssoc
         else MacSetDefault();
     }
 
-    // macOS: заполняется в MacFileAssoc (задача 6).
-    static bool MacEnsureFirstRun(Settings settings) => false;
-    static bool MacIsDefault() => false;
-    static void MacSetDefault() { }
+    /// <summary>
+    /// macOS, первый запуск: если Markdown ещё ничем не открывается — назначает Лист; true — показать предложение
+    /// «сделать по умолчанию» (если для .md уже выбрана другая программа).
+    /// </summary>
+    static bool MacEnsureFirstRun(Settings settings)
+    {
+        if (!OperatingSystem.IsMacOS() || settings[SettingsKey] != null) return false;
+        if (MacFileAssoc.CurrentHandler() == null) MacFileAssoc.SetDefault();
+        settings[SettingsKey] = "1";
+        settings.Save();
+        return true;
+    }
+
+    static bool MacIsDefault() => OperatingSystem.IsMacOS() && MacFileAssoc.IsDefault();
+
+    static void MacSetDefault()
+    {
+        if (OperatingSystem.IsMacOS() && !MacFileAssoc.SetDefault()) throw new IOException(Loc.T("assoc.mac.fail"));
+    }
 
     public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "mviewer.exe");
 

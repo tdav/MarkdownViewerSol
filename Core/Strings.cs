@@ -61,6 +61,11 @@ static class Strings
         ["del.done"] = "«{0}» удалена в корзину",
         ["note.untitled"] = "Без названия",
         ["trash.fail"] = "Не удалось удалить в корзину (код {0})",
+        ["trash.fail.mac"] = "Не удалось переместить в Корзину: {0}",
+        ["assoc.banner.mac"] = "Сейчас файлы .md открывает другая программа — открывать их в Листе?",
+        ["cmd.setdefault.sub.mac"] = "файлы .md будут открываться в Листе",
+        ["shell.reg.fail.mac"] = "Не удалось назначить программу: ",
+        ["assoc.mac.fail"] = "macOS не дала назначить Лист программой для .md",
         // export
         ["exp.html.item"] = "«{0}» в HTML…",
         ["exp.html.sub"] = "страница в цветах темы",
@@ -441,6 +446,11 @@ static class Strings
         ["del.done"] = "“{0}” moved to the Recycle Bin",
         ["note.untitled"] = "Untitled",
         ["trash.fail"] = "Couldn't move to the Recycle Bin (code {0})",
+        ["trash.fail.mac"] = "Couldn't move to the Trash: {0}",
+        ["assoc.banner.mac"] = "Another app currently opens .md files — open them in Leaflet instead?",
+        ["cmd.setdefault.sub.mac"] = ".md files will open in Leaflet",
+        ["shell.reg.fail.mac"] = "Couldn't set the default app: ",
+        ["assoc.mac.fail"] = "macOS didn't allow setting Leaflet as the app for .md",
         // export
         ["exp.html.item"] = "“{0}” as HTML…",
         ["exp.html.sub"] = "a page in the theme's colors",
