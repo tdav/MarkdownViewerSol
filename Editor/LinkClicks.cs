@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using Leaflet.Core;
+using Leaflet.UI;
 
 namespace Leaflet.Editor;
 
@@ -36,7 +37,7 @@ public sealed class LinkClicks
             var p = e.GetCurrentPoint(area);
             _armed = p.Properties.IsLeftButtonPressed && e.ClickCount == 1 && !e.Handled;
             _pressAt = p.Position;
-            _pressCtrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            _pressCtrl = e.KeyModifiers.HasFlag(Gesture.Primary);
             // Строку проверяем при нажатии: после щелчка она станет активной и раскроется.
             if (_armed) _armed = Hit(e.GetPosition(_editor), _pressCtrl) != null;
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -52,7 +53,7 @@ public sealed class LinkClicks
         var view = area.TextView;
         view.PointerMoved += (_, e) =>
         {
-            var hit = Hit(e.GetPosition(_editor), e.KeyModifiers.HasFlag(KeyModifiers.Control));
+            var hit = Hit(e.GetPosition(_editor), e.KeyModifiers.HasFlag(Gesture.Primary));
             bool over = hit != null || _preview.Clickable.Any(f => f(e.GetPosition(view)));
             view.Cursor = over ? HandCursor : null;
             ShowTip(hit is { Footnote: { } n, Definition: false } ? Definition(n) : null);

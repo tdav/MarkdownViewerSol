@@ -44,8 +44,11 @@ public static class Loc
     /// <summary>Другой язык из <see cref="Languages"/> (для переключателя из двух).</summary>
     public static string Other => Lang == Ru ? En : Ru;
 
-    public static string T(string id) =>
-        _table.TryGetValue(id, out var s) ? s : Strings.En.TryGetValue(id, out var e) ? e : id;
+    public static string T(string id)
+    {
+        string s = _table.TryGetValue(id, out var t) ? t : Strings.En.TryGetValue(id, out var e) ? e : id;
+        return OperatingSystem.IsMacOS() && s.Contains("Ctrl") ? Leaflet.UI.Gesture.MacText(s) : s;
+    }
 
     public static string T(string id, params object?[] args) => string.Format(Culture, T(id), args);
 

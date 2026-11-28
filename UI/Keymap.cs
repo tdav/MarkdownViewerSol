@@ -3,7 +3,7 @@ using Leaflet.Core;
 
 namespace Leaflet.UI;
 
-/// <summary>Сочетание клавиш: клавиша и Ctrl/Shift/Alt. В тексте — «Ctrl+Shift+F», «Alt+←», «Ctrl+,», «F2».</summary>
+/// <summary>Сочетание клавиш: клавиша и Ctrl/Shift/Alt (на macOS Ctrl означает ⌘). В тексте — «Ctrl+Shift+F», «Alt+←», «Ctrl+,», «F2».</summary>
 readonly record struct Gesture(Key Key, KeyModifiers Mods)
 {
     static readonly (Key Key, string Name)[] Names =
@@ -32,7 +32,28 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
         return name.ToLowerInvariant() switch { "left" => Key.Left, "right" => Key.Right, "up" => Key.Up, "down" => Key.Down, _ => null };
     }
 
-    public override string ToString()
+    /// <summary>Главный модификатор команд: ⌘ на macOS, Ctrl на остальных системах.</summary>
+    public static KeyModifiers Primary => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+
+    /// <summary>Текст для пользователя: на macOS «Ctrl» в подсказках означает ⌘.</summary>
+    internal static string MacText(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"Ctrl\+(?=\p{L}{2,})", "⌘+").Replace("Ctrl+", "⌘").Replace("Ctrl", "⌘");
+
+    /// <summary>Как показывать пользователю: на macOS — «⌥⇧⌘F», иначе — «Ctrl+Shift+F».</summary>
+    public override string ToString() => ToString(OperatingSystem.IsMacOS());
+
+    internal string ToString(bool mac)
+    {
+        if (!mac) return Store();
+        string s = "";
+        if (Mods.HasFlag(KeyModifiers.Alt)) s += "⌥";
+        if (Mods.HasFlag(KeyModifiers.Shift)) s += "⇧";
+        if (Mods.HasFlag(KeyModifiers.Control)) s += "⌘";
+        return s + (NameOf(Key) ?? Key.ToString());
+    }
+
+    /// <summary>Как хранить в settings.ini: всегда «Ctrl+Shift+F» (на macOS Ctrl означает ⌘).</summary>
+    public string Store()
     {
         var parts = new List<string>(4);
         if (Mods.HasFlag(KeyModifiers.Control)) parts.Add("Ctrl");
@@ -61,17 +82,30 @@ readonly record struct Gesture(Key Key, KeyModifiers Mods)
     }
 
     /// <summary>Нажатие как сочетание; null — это только модификатор, клавиша без названия или нажата Win.</summary>
-    public static Gesture? From(KeyEventArgs e) =>
-        e.KeyModifiers.HasFlag(KeyModifiers.Meta) || NameOf(e.Key) == null ? null
-            : new Gesture(e.Key, e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt));
+    public static Gesture? From(KeyEventArgs e) => From(e.Key, e.KeyModifiers, OperatingSystem.IsMacOS());
+
+    /// <summary>На macOS ⌘ становится Ctrl сочетания, а физический Control не назначается; на Windows не назначается Win.</summary>
+    internal static Gesture? From(Key key, KeyModifiers mods, bool mac)
+    {
+        if (NameOf(key) == null) return null;
+        if (mac)
+        {
+            if (mods.HasFlag(KeyModifiers.Control)) return null;
+            if (mods.HasFlag(KeyModifiers.Meta)) mods = (mods & ~KeyModifiers.Meta) | KeyModifiers.Control;
+        }
+        else if (mods.HasFlag(KeyModifiers.Meta)) return null;
+        return new Gesture(key, mods & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt));
+    }
 
     /// <summary>Почему сочетание назначить нельзя; null — можно.</summary>
-    public string? Problem()
+    public string? Problem() => Problem(OperatingSystem.IsMacOS());
+
+    internal string? Problem(bool mac)
     {
         bool ctrl = Mods.HasFlag(KeyModifiers.Control), alt = Mods.HasFlag(KeyModifiers.Alt);
         if (Key is >= Key.F1 and <= Key.F12) return null;
         if (!ctrl && !alt) return Loc.T("key.p.mod");
-        if (ctrl && alt) return Loc.T("key.p.altgr");
+        if (ctrl && alt && !mac) return Loc.T("key.p.altgr"); // на macOS ⌘⌥ — обычное сочетание, AltGr нет
         if (Mods == KeyModifiers.Control && Key is >= Key.D1 and <= Key.D9) return Loc.T("key.p.tabs");
         if (ctrl && (Mods == KeyModifiers.Control && EditorKeys.Contains(Key) || Mods == (KeyModifiers.Control | KeyModifiers.Shift) && Key == Key.Z))
             return Loc.T("key.p.editor");
@@ -124,6 +158,9 @@ sealed class Keymap
 
     /// <summary>То, что работает всегда и не меняется (для справки).</summary>
     public static (string Title, string Keys)[] Fixed =>
+        OperatingSystem.IsMacOS() ? [.. FixedBase.Select(f => (f.Title, Gesture.MacText(f.Keys)))] : FixedBase;
+
+    static (string Title, string Keys)[] FixedBase =>
     [
         (Loc.T("fix.tabnum"), "Ctrl+1…9"),
         (Loc.T("fix.undo"), "Ctrl+Z / Ctrl+Y"),
@@ -172,7 +209,7 @@ sealed class Keymap
             if (IdOf(g) is { } other && other != id) return Loc.T("key.taken", Find(other).Title);
         }
         var def = Gesture.Parse(Find(id).Default);
-        _settings[Prefix + id] = gesture == def ? null : gesture?.ToString() ?? "none";
+        _settings[Prefix + id] = gesture == def ? null : gesture?.Store() ?? "none";
         Changed?.Invoke();
         return null;
     }

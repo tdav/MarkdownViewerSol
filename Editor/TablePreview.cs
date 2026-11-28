@@ -8,6 +8,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Leaflet.Core;
+using Leaflet.UI;
 
 namespace Leaflet.Editor;
 
@@ -313,7 +314,7 @@ public sealed class TablePreview
         if (!point.Properties.IsLeftButtonPressed || e.ClickCount != 1 || e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
         if (Hit(point.Position) is not { } hit) return;
         e.Handled = true;
-        if (hit.Link is { } link && !e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (hit.Link is { } link && !e.KeyModifiers.HasFlag(Gesture.Primary))
         {
             Dispatcher.UIThread.Post(() => LinkClicked?.Invoke(link.Target, link.Wiki));
             return;

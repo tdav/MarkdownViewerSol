@@ -122,7 +122,7 @@ sealed partial class Sidebar : Border
         {
             if (e.InitialPressMouseButton is not (MouseButton.Left or MouseButton.Middle)) return;
             var row = (e.Source as Visual)?.FindAncestorOfType<RowView>(includeSelf: true)?.DataContext as Row;
-            if (row != null) Activate(row, e.InitialPressMouseButton == MouseButton.Middle || e.KeyModifiers.HasFlag(KeyModifiers.Control));
+            if (row != null) Activate(row, e.InitialPressMouseButton == MouseButton.Middle || e.KeyModifiers.HasFlag(Gesture.Primary));
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         _list.ContextRequested += (_, e) =>
         {

@@ -1174,14 +1174,14 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (e.KeyModifiers == KeyModifiers.Control && e.Key is >= Key.D1 and <= Key.D9)
+        if (e.KeyModifiers == Gesture.Primary && e.Key is >= Key.D1 and <= Key.D9)
         {
             int i = e.Key - Key.D1;
             if (i < _tabs.Count) Activate(_tabs[i]);
             e.Handled = true;
             return;
         }
-        if ((e.Key == Key.V && e.KeyModifiers == KeyModifiers.Control || e.Key == Key.Insert && e.KeyModifiers == KeyModifiers.Shift)
+        if ((e.Key == Key.V && e.KeyModifiers == Gesture.Primary || e.Key == Key.Insert && e.KeyModifiers == KeyModifiers.Shift)
             && Editor.TextArea.IsKeyboardFocusWithin && TryPasteAttachment())
         {
             e.Handled = true;
