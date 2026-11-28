@@ -439,10 +439,15 @@ public sealed partial class Vault
         return changed;
     }
 
-    /// <summary>Удаляет заметку в корзину Windows. Ссылки на неё остаются (станут ссылками на несуществующую).</summary>
+    /// <summary>Удаляет заметку в корзину системы. Ссылки на неё остаются (станут ссылками на несуществующую).</summary>
     public void Trash(Note note)
     {
-        if (!ReadOnly && File.Exists(note.Path))
+        if (!ReadOnly && File.Exists(note.Path) && OperatingSystem.IsMacOS())
+        {
+            try { MoveToMacTrash(note.Path, System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Trash")); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException(Loc.T("trash.fail", e.Message), e); }
+        }
+        else if (!ReadOnly && File.Exists(note.Path))
         {
             var op = new ShFileOp { Func = 3, From = note.Path + "\0\0", Flags = 0x4 | 0x10 | 0x40 | 0x400 }; // FO_DELETE; тихо, без вопросов, в корзину
             int code = SHFileOperation(ref op);
@@ -451,6 +456,18 @@ public sealed partial class Vault
         }
         _byPath.Remove(note.Path);
         _byTitle = null;
+    }
+
+    /// <summary>Переносит файл в корзину macOS (<paramref name="trashDir"/>); при совпадении имени — «имя 2.md», «имя 3.md», как Finder.</summary>
+    internal static string MoveToMacTrash(string path, string trashDir)
+    {
+        Directory.CreateDirectory(trashDir);
+        string name = System.IO.Path.GetFileNameWithoutExtension(path), ext = System.IO.Path.GetExtension(path);
+        string target = System.IO.Path.Combine(trashDir, name + ext);
+        for (int n = 2; File.Exists(target) || Directory.Exists(target); n++)
+            target = System.IO.Path.Combine(trashDir, $"{name} {n}{ext}");
+        File.Move(path, target, overwrite: false);
+        return target;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
