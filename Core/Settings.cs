@@ -1,10 +1,10 @@
 namespace Leaflet.Core;
 
-/// <summary>Настройки в %APPDATA%\Leaflet\settings.ini: строки «ключ=значение».</summary>
+/// <summary>Настройки в папке данных (Windows: %APPDATA%\Leaflet, macOS: ~/Library/Application Support/Leaflet), файл settings.ini: строки «ключ=значение».</summary>
 public sealed class Settings
 {
     public const int DefaultAutosaveMs = 800, DefaultHistoryMinutes = 10;
-    /// <summary>Папка данных: настройки, черновики (drafts), снимки версий (history). По умолчанию %APPDATA%\Leaflet,
+    /// <summary>Папка данных: настройки, черновики (drafts), снимки версий (history). По умолчанию <see cref="PlatformDataDir"/>,
     /// рядом с exe лежит <c>portable.txt</c> — папка <c>data</c> рядом с exe (если в неё можно писать), <c>--data папка</c> перекрывает всё.</summary>
     public static string DefaultDir { get; private set; } = Resolve(null);
     static string DefaultPath = Path.Combine(DefaultDir, "settings.ini");
@@ -31,8 +31,14 @@ public sealed class Settings
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Leaflet");
+        return PlatformDataDir(OperatingSystem.IsMacOS(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
     }
+
+    /// <summary>Папка данных системы: macOS — ~/Library/Application Support/Leaflet, иначе %APPDATA%\Leaflet.</summary>
+    internal static string PlatformDataDir(bool mac, string home, string appData) =>
+        mac ? Path.Combine(home, "Library", "Application Support", "Leaflet") : Path.Combine(appData, "Leaflet");
     /// <summary>Настройки окна «Настройки»; в режиме только чтения (замеры, самопроверка) из файла не берутся.</summary>
     static readonly string[] PrefKeys = ["font", "size", "width", "autosave", "history"];
     /// <summary>Тоже не берутся в режиме только чтения, но «Сбросить» их не трогает.</summary>
