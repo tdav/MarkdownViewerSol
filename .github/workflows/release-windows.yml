@@ -11,6 +11,9 @@ on:
       tag:
         description: "Тег релиза (например, 3.0)"
         required: true
+      ref:
+        description: "Откуда собирать (ветка или коммит); пусто — сам тег"
+        required: false
 
 permissions:
   contents: write
@@ -24,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ inputs.ref || env.TAG }}
 
       - uses: actions/setup-dotnet@v4
         with:
