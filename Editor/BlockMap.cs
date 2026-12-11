@@ -12,6 +12,23 @@ public sealed class BlockMap
 {
     public const byte Text = 0, Fence = 1, Code = 2, TableHead = 3, TableSep = 4, TableRow = 5;
     byte[] _kind = [];
+    List<MermaidBlock> _mermaidBlocks = [];
+
+    internal IReadOnlyList<MermaidBlock> MermaidBlocks => _mermaidBlocks;
+
+    internal MermaidBlock? MermaidAt(int lineNumber)
+    {
+        int low = 0, high = _mermaidBlocks.Count - 1;
+        while (low <= high)
+        {
+            int middle = low + (high - low) / 2;
+            var block = _mermaidBlocks[middle];
+            if (lineNumber < block.First) high = middle - 1;
+            else if (lineNumber > block.Last) low = middle + 1;
+            else return block;
+        }
+        return null;
+    }
 
     public byte this[int lineNumber] => lineNumber >= 1 && lineNumber <= _kind.Length ? _kind[lineNumber - 1] : Text;
     public bool IsCode(int lineNumber) => this[lineNumber] is Fence or Code;
@@ -52,13 +69,33 @@ public sealed class BlockMap
             if (k + 1 < count) { e--; if (e > start[k] && text[e - 1] == '\r' && text[e] == '\n') e--; }
             return e;
         }
-        bool inside = false, pipes = text.Contains('|');
+        bool pipes = text.Contains('|');
+        int openFenceLength = 0, mermaidStart = 0;
+        char openFenceMarker = default;
+        var mermaidBlocks = new List<MermaidBlock>();
         var hasPipe = pipes ? new bool[count] : null;
         for (int k = 0; k < count; k++)
         {
             int s = start[k], e = End(k);
-            if (IsFence(text, s, e)) { kind[k] = Fence; inside = !inside; }
-            else if (inside) kind[k] = Code;
+            var line = text.AsSpan(s, e - s);
+            int fenceLength = ReadFence(line, out var marker, out var info);
+            if (openFenceLength == 0)
+            {
+                if (fenceLength >= 3 && (marker != '`' || !info.Contains('`')))
+                {
+                    kind[k] = Fence;
+                    openFenceLength = fenceLength;
+                    openFenceMarker = marker;
+                    if (info.Equals("mermaid", StringComparison.OrdinalIgnoreCase)) mermaidStart = k + 1;
+                }
+            }
+            else if (marker == openFenceMarker && fenceLength >= openFenceLength && info.IsEmpty)
+            {
+                kind[k] = Fence;
+                if (mermaidStart != 0) mermaidBlocks.Add(new MermaidBlock(mermaidStart, k + 1));
+                openFenceLength = mermaidStart = 0;
+            }
+            else kind[k] = Code;
             if (hasPipe != null) hasPipe[k] = text.AsSpan(s, e - s).Contains('|');
         }
         if (hasPipe != null)
@@ -73,17 +110,29 @@ public sealed class BlockMap
                     kind[k + 1] = TableSep;
                 }
             }
-        bool changed = !kind.AsSpan().SequenceEqual(_kind);
+        bool changed = !kind.AsSpan().SequenceEqual(_kind) || !_mermaidBlocks.SequenceEqual(mermaidBlocks);
+        _mermaidBlocks = mermaidBlocks;
         _kind = kind;
         Separators.Clear();
         for (int k = 0; k < kind.Length; k++) if (kind[k] == TableSep) Separators.Add(k + 1);
         return changed;
     }
 
-    static bool IsFence(string text, int o, int end)
+    internal static bool IsFenceMarker(char marker) => marker is '`' or '~';
+
+    static int ReadFence(ReadOnlySpan<char> line, out char marker, out ReadOnlySpan<char> info)
     {
-        int s = o;
-        while (o < end && o - s < 3 && text[o] == ' ') o++;
-        return end - o >= 3 && text[o] == '`' && text[o + 1] == '`' && text[o + 2] == '`';
+        int start = 0;
+        while (start < line.Length && start < 3 && line[start] == ' ') start++;
+        marker = start < line.Length ? line[start] : default;
+        info = default;
+        if (!IsFenceMarker(marker)) return 0;
+
+        int end = start + 1;
+        while (end < line.Length && line[end] == marker) end++;
+        if (end - start >= 3) info = line[end..].Trim();
+        return end - start;
     }
 }
+
+internal readonly record struct MermaidBlock(int First, int Last);
