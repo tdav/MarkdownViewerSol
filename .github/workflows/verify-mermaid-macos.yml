@@ -1,0 +1,105 @@
+name: Leaflet 3.1 macOS verification
+on:
+  push:
+    branches:
+      - codex/mermaid-release-macos
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0e730c03440850b958e071304325e539f1c5b662
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Test and build the arm64 app
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = '0e730c03440850b958e071304325e539f1c5b662'
+          dotnet test tests/mviewer.Tests -c Release --nologo
+          bash build/macos/make-app.sh --no-install
+      - name: Launch the released app and verify Mermaid under Native AOT
+        shell: bash
+        run: |
+          app="$PWD/artifacts/Leaflet.app"
+          app_binary="$app/Contents/MacOS/mviewer"
+          file "$app_binary" | grep arm64
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = 3.1.0
+          smoke="$RUNNER_TEMP/leaflet-mermaid"
+          mkdir -p "$smoke"
+          cat > "$smoke/example.md" <<'MD'
+          # Mermaid smoke test
+          ~~~mermaid
+          flowchart LR
+          A[Начало] --> B[Готово]
+          ~~~
+          MD
+          "$app_binary" "$smoke/example.md" --data "$smoke/data" --lang en >"$smoke/app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          sleep 5
+          if ! kill -0 "$app_pid" 2>/dev/null; then
+            cat "$smoke/app.log"
+            exit 1
+          fi
+          echo 'PASS: packaged Native AOT Leaflet opened the Markdown sample'
+          kill "$app_pid"
+          wait "$app_pid" || true
+          trap - EXIT
+          cat > "$smoke/Smoke.csproj" <<XML
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net11.0</TargetFramework>
+              <AssemblyName>mviewer.Tests</AssemblyName>
+              <PublishAot>true</PublishAot>
+              <ImplicitUsings>enable</ImplicitUsings>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="$GITHUB_WORKSPACE/mviewer.csproj" />
+            </ItemGroup>
+          </Project>
+          XML
+          cat > "$smoke/Program.cs" <<'CS'
+          using System.Runtime.CompilerServices;
+          using Leaflet.Core;
+          using Meziantou.Framework.Imaging;
+
+          if (RuntimeFeature.IsDynamicCodeSupported)
+              throw new Exception("Expected Native AOT");
+
+          foreach (bool dark in new[] { false, true })
+          {
+              var (preview, error) = MermaidRenderer.Render(
+                  "flowchart LR\nA[Начало]\nstyle A fill:#ffffff,stroke:#777777,color:#1133aa", 400, dark);
+              using var stream = new MemoryStream((preview ?? throw new Exception(error)).Png);
+              using var image = Image.Load<Rgba32>(stream);
+              var frame = image.Frames[0];
+              if (frame[0, 0].A != 0)
+                  throw new Exception("Expected a transparent canvas");
+              var color = new Rgba32(0x11, 0x33, 0xaa, 0xff);
+              if (!Enumerable.Range(0, image.Height).Any(y =>
+                  Enumerable.Range(0, image.Width).Any(x => frame[x, y] == color)))
+                  throw new Exception("Expected the rendered Cyrillic label");
+          }
+          Console.WriteLine("PASS: transparent PNG and Cyrillic labels in both palettes under Native AOT");
+          CS
+          dotnet publish "$smoke/Smoke.csproj" -c Release -r osx-arm64 -o "$smoke/publish" --nologo
+          "$smoke/publish/mviewer.Tests"
+      - name: Package Leaflet for macOS
+        shell: bash
+        run: |
+          ditto -c -k --keepParent artifacts/Leaflet.app artifacts/Leaflet-3.1-macos-arm64.zip
+          shasum -a 256 artifacts/Leaflet-3.1-macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Leaflet-3.1-macos-arm64
+          path: artifacts/Leaflet-3.1-macos-arm64.zip
+          if-no-files-found: error
