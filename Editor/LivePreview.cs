@@ -65,6 +65,7 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
     readonly TextEditor _editor;
     readonly TextView _view;
     readonly DispatcherTimer _clickPause;
+    readonly MermaidPreview _mermaid;
     readonly List<(int Start, int End)> _protected = [];
     TextDocument? _document;
     int _activeLine;
@@ -88,8 +89,9 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
             if (_readMode == value) return;
             _readMode = value;
             _activeLine = 0;
-            if (!value) UpdateActiveLine();
+            if (!value) RevealActiveLine();
             Tables.ActiveChanged(-1, _activeLine);
+            _mermaid.DisplayChanged();
             _view.Redraw();
         }
     }
@@ -126,6 +128,7 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
             RoutingStrategies.Tunnel, handledEventsToo: true);
         area.Caret.PositionChanged += (_, _) => UpdateActiveLine();
 
+        _mermaid = new MermaidPreview(editor, this);
         editor.DocumentChanged += (_, _) => Attach(editor.Document);
         Attach(editor.Document);
     }
@@ -148,26 +151,32 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
     {
         if (_document != null) _document.Changed -= OnDocumentChanged;
         _document = document;
-        if (document == null) return;
+        if (document == null)
+        {
+            _mermaid.SetDocument(null);
+            return;
+        }
         document.Changed += OnDocumentChanged;
         Blocks.Rebuild(document);
         Tables.Reset();
         _activeLine = 0;
         UpdateActiveLine();
+        _mermaid.SetDocument(document);
         _view.Redraw();
     }
 
     void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
-        // Границы блоков кода и таблиц меняются только при вводе/удалении `, |, перевода строки,
+        // Границы блоков кода и таблиц могут измениться при вводе/удалении `, |, перевода строки,
         // а «-» и «:» — только в строке с «|» (строка-разделитель таблицы).
         var doc = _document!;
         int a = Affects(e.InsertedText), b = Affects(e.RemovedText);
-        bool structure = a == 2 || b == 2;
+        var edited = doc.GetLineByOffset(Math.Min(e.Offset, doc.TextLength));
+        int editedLine = edited.LineNumber;
+        bool structure = a == 2 || b == 2 || Blocks[editedLine] == BlockMap.Fence || StartsWithFence(doc, edited);
         if (!structure && (a == 1 || b == 1))
         {
-            var line = doc.GetLineByOffset(Math.Min(e.Offset, doc.TextLength));
-            structure = Blocks.IsTable(line.LineNumber) || Blocks.IsTable(line.LineNumber + 1) || HasPipe(doc, line);
+            structure = Blocks.IsTable(editedLine) || Blocks.IsTable(editedLine + 1) || HasPipe(doc, edited);
         }
         if (structure)
         {
@@ -175,6 +184,7 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
             else Tables.Edited(e.Offset);
         }
         else Tables.Edited(e.Offset);
+        if (structure || Blocks.MermaidAt(editedLine) != null) _mermaid.SourcesChanged();
     }
 
     /// <returns>2 — может поменять блоки, 1 — только если рядом таблица, 0 — нет.</returns>
@@ -190,6 +200,16 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
         return r;
     }
 
+    static bool StartsWithFence(TextDocument doc, DocumentLine line)
+    {
+        int start = line.Offset;
+        while (start < line.EndOffset && start - line.Offset < 3 && doc.GetCharAt(start) == ' ') start++;
+        if (line.EndOffset - start < 3) return false;
+        char marker = doc.GetCharAt(start);
+        return BlockMap.IsFenceMarker(marker) &&
+            doc.GetCharAt(start + 1) == marker && doc.GetCharAt(start + 2) == marker;
+    }
+
     static bool HasPipe(TextDocument doc, DocumentLine line)
     {
         for (int o = line.Offset; o < line.EndOffset; o++)
@@ -197,9 +217,15 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
         return false;
     }
 
-    void UpdateActiveLine()
+    internal void RevealActiveLine()
     {
-        if (_pointerDown || _clickPause.IsEnabled || _readMode) return;
+        _clickPause.Stop();
+        UpdateActiveLine(ignorePointerPause: true);
+    }
+
+    void UpdateActiveLine(bool ignorePointerPause = false)
+    {
+        if (_readMode || !ignorePointerPause && (_pointerDown || _clickPause.IsEnabled)) return;
         int line = _editor.TextArea.Caret.Line;
         if (line == _activeLine) return;
         int old = _activeLine;
@@ -207,6 +233,7 @@ public sealed partial class LivePreview : DocumentColorizingTransformer
         RedrawLine(old);
         RedrawLine(line);
         Tables.ActiveChanged(old, line);
+        _mermaid.ActiveChanged(old, line);
     }
 
     void RedrawLine(int lineNumber)
@@ -453,6 +480,7 @@ sealed class CodeBlockBackground(LivePreview owner) : IBackgroundRenderer
     {
         foreach (var vl in view.VisualLines)
         {
+            if (MermaidPreview.IsDiagram(vl)) continue;
             var line = vl.FirstDocumentLine;
             double y = vl.VisualTop - view.ScrollOffset.Y;
             if (owner.Blocks.IsCode(line.LineNumber))

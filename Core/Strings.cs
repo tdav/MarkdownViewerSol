@@ -108,6 +108,9 @@ static class Strings
         ["repl.unsaved"] = " · не записаны: ",
         // status bar
         ["st.pos"] = "стр {0}, кол {1}",
+        ["mermaid.error"] = "  Mermaid: {0}",
+        ["mermaid.tooLarge"] = "Блок слишком большой для предпросмотра",
+        ["mermaid.invalidSize"] = "Недопустимый размер диаграммы",
         ["st.read"] = "-- ЧТЕНИЕ --",
         ["st.edit"] = "-- ПРАВКА --",
         ["st.save.fail"] = "Не удалось сохранить: ",
@@ -490,6 +493,9 @@ static class Strings
         ["repl.unsaved"] = " · not saved: ",
         // status bar
         ["st.pos"] = "Ln {0}, Col {1}",
+        ["mermaid.error"] = "  Mermaid: {0}",
+        ["mermaid.tooLarge"] = "Block exceeds the preview size limit",
+        ["mermaid.invalidSize"] = "Invalid diagram dimensions",
         ["st.read"] = "-- READ --",
         ["st.edit"] = "-- EDIT --",
         ["st.save.fail"] = "Couldn't save: ",
